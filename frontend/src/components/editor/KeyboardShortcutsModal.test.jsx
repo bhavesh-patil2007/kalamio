@@ -16,6 +16,7 @@ describe('KeyboardShortcutsModal', () => {
         expect(screen.getByText('Editing')).toBeInTheDocument();
 
         expect(screen.getByText('Strikethrough')).toBeInTheDocument();
+        expect(screen.getByText('Insert block menu')).toBeInTheDocument();
         expect(screen.getByText('Heading 1')).toBeInTheDocument();
         expect(screen.getByText('Numbered list')).toBeInTheDocument();
         expect(screen.getByText('Undo')).toBeInTheDocument();
