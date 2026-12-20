@@ -1,4 +1,4 @@
-import { useCallback, useState, useEffect, useRef } from 'react';
+import { useCallback, useState, useEffect, useRef, useMemo } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import toast from 'react-hot-toast';
 import { getExtensions } from './extensions';
@@ -30,6 +30,7 @@ const TiptapEditor = ({ content, onUpdate, onEditorReady, saveStatus, savedAt })
   const editorRef = useRef(null);
   const [imageToCrop, setImageToCrop] = useState(null); // object URL of the image being cropped
   const pendingPosRef = useRef(null);                   // where to insert it (null = at the caret)
+  const slashImageInputRef = useRef(null);
 
   // Upload a dropped/pasted image File to S3 and insert it (at `pos` when dropping, else at the caret).
   const uploadAndInsertImage = useCallback(async (file, pos) => {
@@ -66,6 +67,14 @@ const TiptapEditor = ({ content, onUpdate, onEditorReady, saveStatus, savedAt })
     uploadAndInsertImage(croppedFile, pendingPosRef.current);
   }, [uploadAndInsertImage]);
 
+  // Slash-menu image insertion shares the toolbar/paste/drop cropper and upload pipeline.
+  const handleOpenSlashImage = useCallback(() => slashImageInputRef.current?.click(), []);
+  const handleSlashImagePicked = useCallback((event) => {
+    const file = event.target.files?.[0];
+    if (file) openImageCropper(file);
+    event.target.value = '';
+  }, [openImageCropper]);
+
   // The block-reorder handles are a hover-only, left-gutter affordance — unusable on touch and
   // off-canvas on narrow screens — so we render them on desktop only.
   const [isDesktop, setIsDesktop] = useState(
@@ -101,11 +110,20 @@ const TiptapEditor = ({ content, onUpdate, onEditorReady, saveStatus, savedAt })
     [onEditorReady]
   );
 
+  const handleOpenEmbed = useCallback(() => {
+    setShowEmbedModal(true);
+  }, []);
+
+  const slashSuggestionConfig = useMemo(() => ({
+    onImage: handleOpenSlashImage,
+    onEmbed: handleOpenEmbed,
+  }), [handleOpenSlashImage, handleOpenEmbed]);
+
   const editor = useEditor({
     // v3 stops re-rendering on every transaction. The toolbar reads editor.isActive()/can() while
     // rendering, so keep the v2 behaviour or the active/disabled states go stale.
     shouldRerenderOnTransaction: true,
-    extensions: getExtensions({ mentionSuggestion: mentionSuggestionConfig }),
+    extensions: getExtensions({ mentionSuggestion: mentionSuggestionConfig, slashSuggestion: slashSuggestionConfig }),
     content: content || { type: 'doc', content: [{ type: 'paragraph' }] },
     onUpdate: handleUpdate,
     onCreate: handleCreate,
@@ -172,10 +190,6 @@ const TiptapEditor = ({ content, onUpdate, onEditorReady, saveStatus, savedAt })
     };
   }, []);
 
-  const handleOpenEmbed = useCallback(() => {
-    setShowEmbedModal(true);
-  }, []);
-
   const handleCloseEmbed = useCallback(() => {
     setShowEmbedModal(false);
   }, []);
@@ -188,6 +202,15 @@ const TiptapEditor = ({ content, onUpdate, onEditorReady, saveStatus, savedAt })
   return (
     <div className="tiptap-editor-wrapper notranslate" translate="no">
       <EditorToolbar editor={editor} onEmbedClick={handleOpenEmbed} onLinkClick={handleOpenLink} onKeyboardShortcutsClick={handleOpenShortcuts} saveStatus={saveStatus} savedAt={savedAt} onImagePicked={openImageCropper} />
+      <input
+        ref={slashImageInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handleSlashImagePicked}
+        className="hidden"
+        aria-hidden="true"
+        tabIndex={-1}
+      />
       <BubbleMenuComponent editor={editor} />
       <div className="tiptap-content-relative">
         {isDesktop && <BlockHandle editor={editor} />}
