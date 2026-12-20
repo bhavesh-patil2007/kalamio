@@ -1,4 +1,5 @@
 import { Extension } from '@tiptap/core';
+import { createElement } from 'react';
 import { PluginKey } from '@tiptap/pm/state';
 import { exitSuggestion, Suggestion } from '@tiptap/suggestion';
 import { createRoot } from 'react-dom/client';
@@ -103,14 +104,12 @@ export const SlashCommand = Extension.create({
         let container;
 
         const renderMenu = (props) => {
-          reactRoot?.render(
-            <SlashCommandList
-              ref={(instance) => { component = instance; }}
-              items={props.items}
-              command={props.command}
-              query={props.query}
-            />
-          );
+          reactRoot?.render(createElement(SlashCommandList, {
+            ref: (instance) => { component = instance; },
+            items: props.items,
+            command: props.command,
+            query: props.query,
+          }));
           if (popup?.[0] && props.clientRect) {
             popup[0].setProps({ getReferenceClientRect: props.clientRect });
           }
