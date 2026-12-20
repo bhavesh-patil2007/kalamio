@@ -3,6 +3,7 @@ import Highlight from '@tiptap/extension-highlight';
 import TextAlign from '@tiptap/extension-text-align';
 import { Table, TableRow, TableCell, TableHeader } from '@tiptap/extension-table';
 import { Mention } from '@tiptap/extension-mention';
+import SlashCommand from './SlashCommand';
 import Placeholder from '@tiptap/extension-placeholder';
 import CharacterCount from '@tiptap/extension-character-count';
 import Youtube from '@tiptap/extension-youtube';
@@ -21,10 +22,10 @@ import AiSuggestion from './AiSuggestion';
  * getExtensions — Assembles and returns every Tiptap extension used by
  * the blog editor, fully configured and ready to pass to `useEditor()`.
  *
- * @param {{ mentionSuggestion?: object }} options
+ * @param {{ mentionSuggestion?: object, slashSuggestion?: object }} options
  * @returns {import('@tiptap/core').Extension[]}
  */
-export function getExtensions({ mentionSuggestion } = {}) {
+export function getExtensions({ mentionSuggestion, slashSuggestion } = {}) {
   return [
     // ── Core ────────────────────────────────────────────────────────────
     // v3's StarterKit also bundles Underline and Link, so Link is configured here instead of as a
@@ -66,6 +67,7 @@ export function getExtensions({ mentionSuggestion } = {}) {
       HTMLAttributes: { class: 'mention' },
       suggestion: mentionSuggestion,
     }),
+    ...(slashSuggestion ? [SlashCommand.configure({ suggestion: slashSuggestion })] : []),
 
     // ── Placeholder & character count ───────────────────────────────────
     Placeholder.configure({
